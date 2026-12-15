@@ -51,6 +51,7 @@ function move(gameState) {
   const myHead = gameState.you.body[0];
   const myNeck = gameState.you.body[1];
   const myBody = gameState.you.body;
+  const myLength = myBody.length;
   const boardWidth = gameState.board.width;
   const boardHeight = gameState.board.height;
   const food = gameState.board.food;
@@ -114,7 +115,7 @@ function move(gameState) {
     }
   }
 
-  // Step 3: Prevent colliding with opponent snake bodies
+  // Step 3a: Prevent colliding with opponent snake bodies
   const opponents = gameState.board.snakes.filter(
     (snake) => snake.id !== gameState.you.id
   );
@@ -128,6 +129,27 @@ function move(gameState) {
       );
       if (hitsOpponent) {
         isMoveSafe[direction] = false;
+      }
+    }
+  }
+
+  // Step 3b: Avoid head-to-head collisions against equal or longer opponents
+  const directions = ["up", "down", "left", "right"];
+  for (const opponent of opponents) {
+    const oppHead = opponent.body[0];
+    const oppLength = opponent.length ?? opponent.body.length;
+
+    // Only avoid potential head-to-head cells when we are not strictly longer
+    if (myLength <= oppLength) {
+      for (const oppDir of directions) {
+        const oppNextPos = getNextCoords(oppHead, oppDir);
+        for (const myDir of Object.keys(isMoveSafe)) {
+          if (!isMoveSafe[myDir]) continue;
+          const myNextPos = getNextCoords(myHead, myDir);
+          if (myNextPos.x === oppNextPos.x && myNextPos.y === oppNextPos.y) {
+            isMoveSafe[myDir] = false;
+          }
+        }
       }
     }
   }
