@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Prettier code formatter (`.prettierrc.json`, `.prettierignore`, and `npm run format` scripts).
 - EditorConfig (`.editorconfig`) for consistent formatting across contributors and editors.
 - Pull request template (`.github/pull_request_template.md`) with Battlesnake behavior and testing checklists.
 - Project `CHANGELOG.md` to track ongoing updates.
