@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Refactored index.js move logic and helper functions to resolve remaining ESLint errors while preserving game behavior.
 - ESLint (`eslint.config.js`, `npm run lint`, and `npm run lint:fix` scripts) configured for Node.js with Prettier compatibility.
 - EditorConfig (`.editorconfig`) for consistent formatting across contributors and editors.
 - Pull request template (`.github/pull_request_template.md`) with Battlesnake behavior and testing checklists.
