@@ -4,7 +4,7 @@ All notable changes to **Battle-Snakes-Sotiris-Stathis1** will be documented in 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-15
 
 ### Added
 - Refactored index.js move logic and helper functions to resolve remaining ESLint errors while preserving game behavior.
