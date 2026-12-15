@@ -48,11 +48,14 @@ function move(gameState) {
     right: true
   };
 
+  const myHead = gameState.you.body[0];
+  const myNeck = gameState.you.body[1];
   const myBody = gameState.you.body;
-  const myHead = myBody[0];
-  const myNeck = myBody[1];
+  const boardWidth = gameState.board.width;
+  const boardHeight = gameState.board.height;
+  const food = gameState.board.food;
 
-  // Prevent moving directly into the neck (guarded for length-1 / turn-0 states)
+  // Step 0: Don't move backwards into your own neck
   if (myNeck) {
     if (myNeck.x < myHead.x) {
       isMoveSafe.left = false;
@@ -65,106 +68,105 @@ function move(gameState) {
     }
   }
 
-  const boardWidth = gameState.board.width;
-  const boardHeight = gameState.board.height;
-  const food = gameState.board.food;
+  // Step 1: Prevent moving out of bounds (walls)
+  if (myHead.x === 0) {
+    isMoveSafe.left = false;
+  }
+  if (myHead.x === boardWidth - 1) {
+    isMoveSafe.right = false;
+  }
+  if (myHead.y === 0) {
+    isMoveSafe.down = false;
+  }
+  if (myHead.y === boardHeight - 1) {
+    isMoveSafe.up = false;
+  }
 
-  const nextHead = {
-    up: { x: myHead.x, y: myHead.y + 1 },
-    down: { x: myHead.x, y: myHead.y - 1 },
-    left: { x: myHead.x - 1, y: myHead.y },
-    right: { x: myHead.x + 1, y: myHead.y }
+  // Helper to get next coordinates for a move
+  const getNextCoords = (head, direction) => {
+    switch (direction) {
+      case "up":
+        return { x: head.x, y: head.y + 1 };
+      case "down":
+        return { x: head.x, y: head.y - 1 };
+      case "left":
+        return { x: head.x - 1, y: head.y };
+      case "right":
+        return { x: head.x + 1, y: head.y };
+    }
   };
 
-  // Determine which body segments remain occupied if this snake does not eat
-  const lastSegment = myBody[myBody.length - 1];
-  const nonVacatingBody = myBody.slice(0, -1);
+  // Step 2: Prevent colliding with yourself (accounting for tail vacating unless stacked/eating)
+  const tail = myBody[myBody.length - 1];
+  const beforeTail = myBody[myBody.length - 2];
+  const isTailStacked = beforeTail && tail.x === beforeTail.x && tail.y === beforeTail.y;
+  const justAte = gameState.you.health === 100 && gameState.turn > 0;
+  const segmentsToCheck = (isTailStacked || justAte) ? myBody : myBody.slice(0, -1);
 
-  for (const direction of Object.keys(nextHead)) {
-    if (!isMoveSafe[direction]) {
-      continue;
-    }
-
-    const position = nextHead[direction];
-
-    // Step 1: Prevent wall collisions (0-indexed [0, width-1] and [0, height-1])
-    if (
-      position.x < 0 ||
-      position.x >= boardWidth ||
-      position.y < 0 ||
-      position.y >= boardHeight
-    ) {
-      isMoveSafe[direction] = false;
-      continue;
-    }
-
-    // Step 2: Prevent self collisions
-    const isEating = food.some(
-      (foodItem) => foodItem.x === position.x && foodItem.y === position.y
-    );
-
-    // If not eating, the final tail segment moves forward; if multiple tail segments
-    // are stacked on the same cell, that cell stays occupied this turn.
-    const tailStillOccupiesLastCell =
-      lastSegment &&
-      lastSegment.x === position.x &&
-      lastSegment.y === position.y &&
-      nonVacatingBody.some(
-        (segment) => segment.x === lastSegment.x && segment.y === lastSegment.y
-      );
-
-    const bodyToCheck = isEating
-      ? myBody
-      : tailStillOccupiesLastCell
-        ? myBody
-        : nonVacatingBody;
-
-    const hitsSelf = bodyToCheck.some(
-      (segment) => segment.x === position.x && segment.y === position.y
-    );
-
-    if (hitsSelf) {
-      isMoveSafe[direction] = false;
+  for (const direction of Object.keys(isMoveSafe)) {
+    if (!isMoveSafe[direction]) continue;
+    const nextPos = getNextCoords(myHead, direction);
+    for (const segment of segmentsToCheck) {
+      if (nextPos.x === segment.x && nextPos.y === segment.y) {
+        isMoveSafe[direction] = false;
+        break;
+      }
     }
   }
 
-  // Step 3: Prevent collisions with opponent snake bodies
+  // Step 3: Prevent colliding with opponent snake bodies
   const opponents = gameState.board.snakes.filter(
     (snake) => snake.id !== gameState.you.id
   );
 
   for (const opponent of opponents) {
-    for (const direction of Object.keys(nextHead)) {
-      if (!isMoveSafe[direction]) {
-        continue;
-      }
-
-      const position = nextHead[direction];
+    for (const direction of Object.keys(isMoveSafe)) {
+      if (!isMoveSafe[direction]) continue;
+      const nextPos = getNextCoords(myHead, direction);
       const hitsOpponent = opponent.body.some(
-        (segment) => segment.x === position.x && segment.y === position.y
+        (segment) => segment.x === nextPos.x && segment.y === nextPos.y
       );
-
       if (hitsOpponent) {
         isMoveSafe[direction] = false;
       }
     }
   }
 
+  // Collect remaining safe moves
   const safeMoves = Object.keys(isMoveSafe).filter((key) => isMoveSafe[key]);
-  console.log("HEAD:", myHead);
-  console.log("SAFE MOVES:", safeMoves);
-  console.log("ALL MOVES:", isMoveSafe);
-
   if (safeMoves.length === 0) {
     console.log(`MOVE ${gameState.turn}: No safe moves detected! Moving down`);
     return { move: "down" };
   }
 
-  // Step 4: Choose a random move from the safe moves (or add food/space heuristics)
-  const nextMove = safeMoves[Math.floor(Math.random() * safeMoves.length)];
+  // Step 4: Seek the closest food using Manhattan distance
+  let chosenMove = safeMoves[Math.floor(Math.random() * safeMoves.length)];
 
-  console.log(`MOVE ${gameState.turn}: ${nextMove}`);
-  return { move: nextMove };
+  if (food && food.length > 0) {
+    let closestFood = food[0];
+    let minHeadDist = Math.abs(myHead.x - closestFood.x) + Math.abs(myHead.y - closestFood.y);
+
+    for (const f of food) {
+      const dist = Math.abs(myHead.x - f.x) + Math.abs(myHead.y - f.y);
+      if (dist < minHeadDist) {
+        minHeadDist = dist;
+        closestFood = f;
+      }
+    }
+
+    let bestMoveDist = Infinity;
+    for (const direction of safeMoves) {
+      const nextPos = getNextCoords(myHead, direction);
+      const distAfterMove = Math.abs(nextPos.x - closestFood.x) + Math.abs(nextPos.y - closestFood.y);
+      if (distAfterMove < bestMoveDist) {
+        bestMoveDist = distAfterMove;
+        chosenMove = direction;
+      }
+    }
+  }
+
+  console.log(`MOVE ${gameState.turn}: ${chosenMove}`);
+  return { move: chosenMove };
 }
 
 runServer({
