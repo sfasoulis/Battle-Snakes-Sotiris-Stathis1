@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Project `CHANGELOG.md` to track ongoing updates.
 - Closest-food seeking using Manhattan distance in `index.js`.
 - Head-to-head collision avoidance against equal or longer opponents in `index.js`.
+- ESLint plugins, Prettier compatibility.
 ### Fixed
 - Wall and out-of-bounds boundary collision checks in `index.js`.
 - Self-collision detection in `index.js`, including neck guards, stacked tail segments, and eating states.

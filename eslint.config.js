@@ -1,24 +1,26 @@
-import js from "@eslint/js";
+﻿import js from "@eslint/js";
 import globals from "globals";
-import prettierConfig from "eslint-config-prettier";
+import sonarjs from "eslint-plugin-sonarjs";
+import unicorn from "eslint-plugin-unicorn";
+import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
+import { defineConfig } from "eslint/config";
 
-export default [
+export default defineConfig([
   {
-    ignores: ["node_modules/**"]
+    ignores: ["node_modules/**", "dist/**", "coverage/**"],
   },
   {
     files: ["**/*.{js,mjs,cjs}"],
     languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
-      globals: {
-        ...globals.node
-      }
+      globals: globals.node,
     },
-    rules: {
-      ...js.configs.recommended.rules,
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }]
-    }
+    extends: [
+      js.configs.recommended,
+      sonarjs.configs.recommended,
+      unicorn.configs.recommended,
+      comments.recommended,
+    ],
   },
-  prettierConfig
-];
+  eslintConfigPrettier,
+]);

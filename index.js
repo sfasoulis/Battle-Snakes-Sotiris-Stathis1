@@ -86,23 +86,27 @@ function move(gameState) {
   // Helper to get next coordinates for a move
   const getNextCoords = (head, direction) => {
     switch (direction) {
-      case "up":
+      case "up": {
         return { x: head.x, y: head.y + 1 };
-      case "down":
+      }
+      case "down": {
         return { x: head.x, y: head.y - 1 };
-      case "left":
+      }
+      case "left": {
         return { x: head.x - 1, y: head.y };
-      case "right":
+      }
+      case "right": {
         return { x: head.x + 1, y: head.y };
+      }
     }
   };
 
   // Step 2: Prevent colliding with yourself (accounting for tail vacating unless stacked/eating)
-  const tail = myBody[myBody.length - 1];
-  const beforeTail = myBody[myBody.length - 2];
+  const tail = myBody.at(-1);
+  const beforeTail = myBody.at(-2);
   const isTailStacked = beforeTail && tail.x === beforeTail.x && tail.y === beforeTail.y;
-  const justAte = gameState.you.health === 100 && gameState.turn > 0;
-  const segmentsToCheck = (isTailStacked || justAte) ? myBody : myBody.slice(0, -1);
+  const isJustAte = gameState.you.health === 100 && gameState.turn > 0;
+  const segmentsToCheck = (isTailStacked || isJustAte) ? myBody : myBody.slice(0, -1);
 
   for (const direction of Object.keys(isMoveSafe)) {
     if (!isMoveSafe[direction]) continue;
@@ -166,24 +170,28 @@ function move(gameState) {
 
   if (food && food.length > 0) {
     let closestFood = food[0];
-    let minHeadDist = Math.abs(myHead.x - closestFood.x) + Math.abs(myHead.y - closestFood.y);
+    let minHeadDistribution = Math.abs(myHead.x - closestFood.x) + Math.abs(myHead.y - closestFood.y);
 
     for (const f of food) {
-      const dist = Math.abs(myHead.x - f.x) + Math.abs(myHead.y - f.y);
-      if (dist < minHeadDist) {
-        minHeadDist = dist;
-        closestFood = f;
+      const distribution = Math.abs(myHead.x - f.x) + Math.abs(myHead.y - f.y);
+      if (!(distribution < minHeadDistribution)) {
+        continue;
       }
+
+      minHeadDistribution = distribution;
+      closestFood = f;
     }
 
-    let bestMoveDist = Infinity;
+    let bestMoveDistribution = Infinity;
     for (const direction of safeMoves) {
       const nextPos = getNextCoords(myHead, direction);
-      const distAfterMove = Math.abs(nextPos.x - closestFood.x) + Math.abs(nextPos.y - closestFood.y);
-      if (distAfterMove < bestMoveDist) {
-        bestMoveDist = distAfterMove;
-        chosenMove = direction;
+      const distributionAfterMove = Math.abs(nextPos.x - closestFood.x) + Math.abs(nextPos.y - closestFood.y);
+      if (!(distributionAfterMove < bestMoveDistribution)) {
+        continue;
       }
+
+      bestMoveDistribution = distributionAfterMove;
+      chosenMove = direction;
     }
   }
 
